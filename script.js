@@ -1,81 +1,77 @@
-const music = document.getElementById("backgroundMusic");
-const musicToggle = document.getElementById("musicToggle");
-const musicLabel = document.getElementById("musicLabel");
 
-musicToggle.addEventListener("click", async () => {
-  if (music.paused) {
-    try {
+// BACKGROUND MUSIC
+const music = document.getElementById("backgroundMusic");
+const musicButton = document.getElementById("musicButton");
+
+musicButton.addEventListener("click", async () => {
+  try {
+    if (music.paused) {
       await music.play();
-      musicLabel.textContent = "Pause our song";
-      musicToggle.setAttribute("aria-label", "Pause music");
-    } catch (error) {
-      musicLabel.textContent = "Add music.mp3 first";
+      musicButton.textContent = "♫ Pause our song";
+    } else {
+      music.pause();
+      musicButton.textContent = "♫ Play our song";
     }
-  } else {
-    music.pause();
-    musicLabel.textContent = "Play our song";
-    musicToggle.setAttribute("aria-label", "Play music");
+  } catch (error) {
+    musicButton.textContent = "♫ Music unavailable";
+    console.error("Music could not play:", error);
   }
 });
 
-document.querySelectorAll(".memory-card").forEach((card, index) => {
-  const input = card.querySelector('input[type="file"]');
-  const slot = card.querySelector(".photo-slot");
-  const img = slot.querySelector("img");
-  const caption = card.querySelector("textarea");
-  const storageKey = `our-2027-memory-${index}`;
+music.addEventListener("ended", () => {
+  musicButton.textContent = "♫ Play our song";
+});
 
-  // Restore this card's photo and caption on this device.
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-    if (saved?.photo) {
-      img.src = saved.photo;
-      slot.classList.add("has-image");
-      slot.querySelector(".plus").hidden = true;
-      slot.querySelector(".upload-label").childNodes[0].textContent =
-        "Change photo";
-    }
-    if (saved?.caption) caption.value = saved.caption;
-  } catch (error) {
-    console.warn("Could not restore saved memory.", error);
+
+// PHOTO UPLOAD AND RESTORE
+document.querySelectorAll('input[type="file"][data-photo]').forEach(input => {
+  const number = input.dataset.photo;
+  const image = document.getElementById("photo" + number);
+  const frame = input.closest(".photo-frame");
+
+  // Restore saved photo in this browser
+  const savedPhoto = localStorage.getItem("cassie-memory-" + number);
+
+  if (savedPhoto) {
+    image.src = savedPhoto;
+    frame.classList.add("has-photo");
   }
 
-  input.addEventListener("change", () => {
-    const file = input.files && input.files[0];
+  input.addEventListener("change", event => {
+    const file = event.target.files[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please choose an image file.");
+      return;
+    }
+
     const reader = new FileReader();
+
     reader.onload = () => {
-      img.src = reader.result;
-      slot.classList.add("has-image");
-      slot.querySelector(".plus").hidden = true;
-      slot.querySelector(".upload-label").childNodes[0].textContent =
-        "Change photo";
-      saveCard();
+      const imageData = reader.result;
+      image.src = imageData;
+      frame.classList.add("has-photo");
+
+      try {
+        localStorage.setItem("cassie-memory-" + number, imageData);
+      } catch (error) {
+        alert("Storage is full. Try using a smaller photo.");
+        console.error("Could not save photo:", error);
+      }
     };
+
     reader.readAsDataURL(file);
   });
-
-  caption.addEventListener("input", saveCard);
-
-  function saveCard() {
-    try {
-      const photo = slot.classList.contains("has-image") ? img.src : "";
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({ photo, caption: caption.value })
-      );
-    } catch (error) {
-      alert("Your browser storage is full. Try using a smaller photo.");
-    }
-  }
 });
 
-/* ROMANTIC LIVE FIREWORKS */
+
+// ROMANTIC NEW YEAR FIREWORKS
 const canvas = document.getElementById("fireworks");
 const ctx = canvas.getContext("2d");
 
-let W, H;
+let W = window.innerWidth;
+let H = window.innerHeight;
 let particles = [];
 let rockets = [];
 let lastLaunch = 0;
@@ -91,41 +87,44 @@ const colors = [
 
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
   W = window.innerWidth;
   H = window.innerHeight;
 
   canvas.width = W * dpr;
   canvas.height = H * dpr;
+
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
 
 function launchRocket() {
+  const color = colors[Math.floor(Math.random() * colors.length)];
+
   rockets.push({
     x: Math.random() * W,
     y: H + 10,
-    targetY: H * (0.18 + Math.random() * 0.42),
-    speed: 5 + Math.random() * 2,
-    color: colors[Math.floor(Math.random() * colors.length)]
+    targetY: H * (0.15 + Math.random() * 0.4),
+    speed: 4 + Math.random() * 2,
+    color: color
   });
 }
 
 function explode(x, y, color) {
-  const count = 45 + Math.floor(Math.random() * 35);
-
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < 65; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 1 + Math.random() * 4;
 
     particles.push({
-      x, y,
+      x: x,
+      y: y,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       alpha: 1,
-      decay: 0.009 + Math.random() * 0.012,
-      color
+      decay: 0.012 + Math.random() * 0.012,
+      color: color
     });
   }
 }
@@ -133,14 +132,14 @@ function explode(x, y, color) {
 function animate(time) {
   ctx.clearRect(0, 0, W, H);
 
-  // Launch fireworks at random intervals
-  if (time - lastLaunch > 900 + Math.random() * 1000) {
+  if (time - lastLaunch > 1200) {
     launchRocket();
     lastLaunch = time;
   }
 
-  // Animate rockets
-  rockets.forEach((rocket, index) => {
+  for (let i = rockets.length - 1; i >= 0; i--) {
+    const rocket = rockets[i];
+
     rocket.y -= rocket.speed;
 
     ctx.beginPath();
@@ -150,12 +149,13 @@ function animate(time) {
 
     if (rocket.y <= rocket.targetY) {
       explode(rocket.x, rocket.y, rocket.color);
-      rockets.splice(index, 1);
+      rockets.splice(i, 1);
     }
-  });
+  }
 
-  // Animate explosion particles
-  particles.forEach((p, index) => {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+
     p.x += p.vx;
     p.y += p.vy;
     p.vy += 0.025;
@@ -164,8 +164,8 @@ function animate(time) {
     p.alpha -= p.decay;
 
     if (p.alpha <= 0) {
-      particles.splice(index, 1);
-      return;
+      particles.splice(i, 1);
+      continue;
     }
 
     ctx.globalAlpha = p.alpha;
@@ -173,12 +173,10 @@ function animate(time) {
     ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
     ctx.fillStyle = p.color;
     ctx.fill();
-  });
+  }
 
   ctx.globalAlpha = 1;
   requestAnimationFrame(animate);
 }
 
-if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  requestAnimationFrame(animate);
-}
+requestAnimationFrame(animate);
