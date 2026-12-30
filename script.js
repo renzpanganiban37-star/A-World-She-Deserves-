@@ -1,6 +1,5 @@
 
-const targetDate = new Date("2027-01-01T00:00:00+08:00").getTime();
-
+const newYear = new Date("2026-12-30T00:00:00+08:00").getTime();
 const daysEl = document.getElementById("days");
 const hoursEl = document.getElementById("hours");
 const minutesEl = document.getElementById("minutes");
