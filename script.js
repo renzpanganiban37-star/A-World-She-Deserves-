@@ -25,7 +25,7 @@ function activateMidnight() {
 // COUNTDOWN
 function updateCountdown() {
   const now = Date.now();
-  const distance = targetDate - now;
+  const distance = newyear - now;
 
   if (distance <= 0) {
     daysEl.textContent = "00";
